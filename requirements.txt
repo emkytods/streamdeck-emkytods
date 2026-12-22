@@ -1,0 +1,11 @@
+# Dépendances de StreamDeck Emkytods (pip install -r requirements.txt)
+customtkinter
+keyboard
+pillow
+comtypes
+pycaw              # volume, micro et détection de son joué
+soundcard          # attendre un son précis (capture du son joué)
+numpy
+opencv-python      # détection d'image et de couleur
+pytesseract        # détection de texte (installe aussi le programme Tesseract OCR, avec la langue française)
+windnd             # glisser-déposer de fichiers sur la fenêtre (facultatif)

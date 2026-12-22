@@ -1,0 +1,26 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+*.log
+*.bak
+screenshots/
+icones/
+images_detection/
+.pytest_cache/
+htmlcov/
+.coverage
+Thumbs.db
+.DS_Store
+.vscode/
+/TODO
+*.exe
+/exe/
+
+# Configuration personnelle de l'application
+/streamdeck_config*.json
+/actions_perso.json
+/profil_test_actions.json
+/traductions_manquantes.txt
