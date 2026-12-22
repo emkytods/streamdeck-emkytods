@@ -14,16 +14,24 @@ A home-made software Stream Deck for Windows, written in Python (CustomTkinter).
 
 Requires Windows and Python 3.
 
+Open a terminal and go to the folder where you put the project:
+
 ```
+cd "C:\path\to\streamdeck-emkytods"
 py -m pip install -r requirements.txt
 run_streamdeck.bat
 ```
+
+In PowerShell, type `.\run_streamdeck.bat` instead of `run_streamdeck.bat`.
 
 Screen text detection also needs Tesseract OCR.
 
 ## Build an executable
 
+From the project folder:
+
 ```
+cd "C:\path\to\streamdeck-emkytods"
 py build_exe.py main.py
 ```
 
