@@ -359,7 +359,7 @@ class StreamDeckApp(ctk.CTk):
         self._restore_screen()
         small_screen.follow(self)
         if self.config_data.get("fullscreen"):
-            self.attributes("-fullscreen", True)
+            self.after(500, lambda: small_screen.set_fullscreen(self, True))
         self.after(50, self.update_compact)
         self.after(100, self.refresh_grid)
         self.register_all_hotkeys()
@@ -594,7 +594,12 @@ class StreamDeckApp(ctk.CTk):
         self.redo_button = ctk.CTkButton(
             tools_frame, text="↷", command=self.redo, **tool_style
         )
-        self.redo_button.pack(side="left", padx=(0, 4), pady=4)
+        self.redo_button.pack(side="left", pady=4)
+        # In small screen mode the icon bar has its own full screen button.
+        self.fullscreen_button = ctk.CTkButton(
+            tools_frame, text="⛶", command=self.toggle_fullscreen, **tool_style
+        )
+        self.fullscreen_button.pack(side="left", padx=(0, 4), pady=4)
 
         zoom_frame = ctk.CTkFrame(self.header, fg_color=T("#1F2937"), corner_radius=8)
         self.zoom_frame = zoom_frame
@@ -730,6 +735,7 @@ class StreamDeckApp(ctk.CTk):
             for button in (self.search_button, self.undo_button, self.redo_button):
                 button.configure(width=36, height=28, font=ctk.CTkFont(size=16))
             self.tools_frame.grid_configure(padx=(8, 0))
+            self.fullscreen_button.pack_forget()
             self.grid_container.grid_configure(padx=6, pady=(2, 6))
             self.grid_container.configure(corner_radius=8)
             self.status_label.configure(font=ctk.CTkFont(size=11))
@@ -749,6 +755,7 @@ class StreamDeckApp(ctk.CTk):
             for button in (self.search_button, self.undo_button, self.redo_button):
                 button.configure(width=48, height=38, font=ctk.CTkFont(size=22))
             self.tools_frame.grid_configure(padx=(15, 0))
+            self.fullscreen_button.pack(side="left", padx=(0, 4), pady=4)
             self.grid_container.grid_configure(padx=30, pady=(8, 20))
             self.grid_container.configure(corner_radius=15)
             self.status_label.configure(font=ctk.CTkFont(size=12))
@@ -824,7 +831,7 @@ class StreamDeckApp(ctk.CTk):
         self.help_window = GuideWindow(self, compact=self.compact)
 
     def toggle_fullscreen(self):
-        self.attributes("-fullscreen", not bool(self.attributes("-fullscreen")))
+        small_screen.set_fullscreen(self, not small_screen.is_fullscreen(self))
 
     def set_stop_state(self, state):
         self.stop_button.configure(state=state)

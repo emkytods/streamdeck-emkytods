@@ -19,8 +19,8 @@ class _MonitorInfo(ctypes.Structure):
                 ("work", wintypes.RECT), ("flags", wintypes.DWORD)]
 
 
-def work_area(widget):
-    """(left, top, right, bottom) without the taskbar, on the screen of the main window."""
+def work_area(widget, whole=False):
+    """(left, top, right, bottom) on the screen of the main window; without the taskbar unless `whole`."""
     root = widget._root()
     try:
         user32 = ctypes.windll.user32
@@ -31,7 +31,7 @@ def work_area(widget):
         info = _MonitorInfo()
         info.size = ctypes.sizeof(info)
         if user32.GetMonitorInfoW(monitor, ctypes.byref(info)):
-            work = info.work
+            work = info.monitor if whole else info.work
             return work.left, work.top, work.right, work.bottom
     except Exception:
         pass
@@ -116,9 +116,50 @@ def _bring_back(window):
         pass
 
 
+class _Placement(ctypes.Structure):
+    _fields_ = [("length", wintypes.UINT), ("flags", wintypes.UINT), ("show", wintypes.UINT),
+                ("minimized", wintypes.POINT), ("maximized", wintypes.POINT), ("normal", wintypes.RECT)]
+
+
+def is_fullscreen(app):
+    return getattr(app, "_fullscreen", None) is not None
+
+
+def set_fullscreen(app, enabled):
+    """Full screen on the screen where the window is (Tk's own mode jumps to the main screen)."""
+    if enabled == is_fullscreen(app):
+        return
+    try:
+        user32 = ctypes.windll.user32
+    except AttributeError:
+        app.attributes("-fullscreen", enabled)
+        app._fullscreen = True if enabled else None
+        return
+    app.update_idletasks()
+    hwnd = wintypes.HWND(int(app.wm_frame(), 16))
+    flags = 0x0004 | 0x0020  # NOZORDER, FRAMECHANGED
+    if enabled:
+        left, top, right, bottom = work_area(app, whole=True)
+        placement = _Placement()
+        placement.length = ctypes.sizeof(placement)
+        user32.GetWindowPlacement(hwnd, ctypes.byref(placement))
+        style = user32.GetWindowLongW(hwnd, -16)  # GWL_STYLE
+        app._fullscreen = style, placement
+        # no title bar, no resizing border, not "maximized"
+        user32.SetWindowLongW(hwnd, -16, style & ~(0x00C00000 | 0x00040000 | 0x01000000))
+        user32.SetWindowPos(hwnd, None, left, top, right - left, bottom - top, flags)
+        take_focus(app)  # lets Windows hide the taskbar of that screen
+    else:
+        style, placement = app._fullscreen
+        app._fullscreen = None
+        user32.SetWindowLongW(hwnd, -16, style)
+        user32.SetWindowPlacement(hwnd, ctypes.byref(placement))
+        user32.SetWindowPos(hwnd, None, 0, 0, 0, 0, flags | 0x0001 | 0x0002)  # keep size and position
+
+
 def fit_main(app):
     """Small screen: maximized. Large screen: normal window, never bigger than the screen."""
-    if app.attributes("-fullscreen"):
+    if is_fullscreen(app):
         return
     area, scaling = work_area(app), _scaling(app)
     width, height = (area[2] - area[0]) / scaling, (area[3] - area[1]) / scaling

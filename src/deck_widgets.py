@@ -294,7 +294,8 @@ class SliderCard(ctk.CTkFrame):
         self.title.configure(wraplength=max(60, width - 24))
         self.title.pack(side="top", fill="x")
         self.slider = ctk.CTkSlider(
-            self, from_=0, to=100, number_of_steps=100, height=max(18, int(height * 0.20)),
+            self, from_=0, to=100, number_of_steps=100, height=max(26, min(48, int(height * 0.28))),
+            button_length=10,  # wider handle, easier to grab with a finger
             progress_color=blend(color, "#FFFFFF", 0.80), fg_color=blend(color, "#000000", 0.45),
             button_color="#FFFFFF", button_hover_color="#F3F4F6", state="normal" if interactive else "disabled",
             command=self._moved

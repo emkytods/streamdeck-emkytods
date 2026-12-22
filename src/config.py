@@ -8,7 +8,7 @@ from folders import walk
 
 
 APP_NAME = "StreamDeck Emkytods"
-APP_VERSION = "0.18.0"
+APP_VERSION = "0.18.1"
 APP_CREATOR = "Emkytods"
 # Project folder: the one of the exe, or the parent of src/.
 # (As an .exe, __file__ points to a temporary folder: stay next to the exe.)
