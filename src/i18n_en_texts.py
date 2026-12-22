@@ -608,4 +608,5 @@ TEXTS.update({
     "Donne un nom à l'action.": 'Give the action a name.',
     "Aucune action perso pour l'instant.": 'No custom action yet.',
     'Insérer': 'Insert',
+    'Ne pas prendre le focus (jeux en plein écran)': 'Do not take focus (full-screen games)',
 })

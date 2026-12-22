@@ -1,5 +1,8 @@
 # Quick architecture
 
+`main.py` stays at the root; all other modules are in `src/`, the icon in `assets/`, the tests in
+`tests/` and the personal files in `data/` (ignored by git, see `NOTES.md`).
+
 - `main.py`: thin entry point of the application.
 - `streamdeck.py`: main CustomTkinter window, screen assembly and calls to the modules.
 - `app_windows.py`: separate windows of the large class (execution log, profile
@@ -35,4 +38,4 @@ helpers, but testable rules must not be duplicated in callbacks.
   Tkinter dependencies.
 - `streamdeck.py` remains the owner of widgets, callbacks, Tk threads, dialogs and
   interface-related saves.
-- Personal configuration files are listed in `.gitignore` and must never be committed.
+- Personal files live in `data/`, ignored by git, and must never be committed.

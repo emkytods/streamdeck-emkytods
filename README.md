@@ -32,13 +32,26 @@ From the project folder:
 
 ```
 cd "C:\path\to\streamdeck-emkytods"
-py build_exe.py main.py
+creer_exe.bat
+```
+
+In PowerShell, type `.\creer_exe.bat`.
+
+The executable is created in the project folder, with a shortcut on the desktop. Keep the exe
+there (your data is next to it, in `data/`) and move only the shortcut.
+
+## Touch screen
+
+If touching the small screen moves the pointer on another screen, run this command and follow
+the setup (it is a Windows setting, done once):
+
+```
+control /name Microsoft.TabletPCSettings
 ```
 
 ## Your data
 
-Settings are stored next to the program (`streamdeck_config.json`, `actions_perso.json`).
-They are listed in `.gitignore` and are not published.
+Settings are stored in the `data/` folder next to the program. It is ignored by git.
 
 ## Safety
 

@@ -44,6 +44,12 @@ def exe_name(source):
     return name
 
 
+def _src_folder(folder):
+    """A project like this one keeps its modules in src/."""
+    source = os.path.join(folder, "src")
+    return source if os.path.isdir(source) else folder
+
+
 def _read(path):
     with open(path, encoding="utf-8", errors="ignore") as handle:
         return handle.read()
@@ -52,16 +58,25 @@ def _read(path):
 def pyinstaller_command(python, source, work, name=None):
     """PyInstaller command; the exe is placed next to the source."""
     folder = os.path.dirname(source)
-    code = "".join(_read(path) for path in glob.glob(os.path.join(glob.escape(folder), "*.py"))
-                   if os.path.basename(path) != "build_exe.py")
+    modules = _src_folder(folder)
+    files = glob.glob(os.path.join(glob.escape(modules), "*.py"))
+    if modules != folder:
+        files.append(source)
+    code = "".join(_read(path) for path in files if os.path.basename(path) != "build_exe.py")
     command = [python, "-m", "PyInstaller", "--onefile", "--noconfirm",
                "--name", name or exe_name(source), "--distpath", folder,
-               "--workpath", work, "--specpath", work, "--paths", folder]
+               "--workpath", work, "--specpath", work, "--paths", modules]
+    # The translation modules are imported by name at run time: PyInstaller cannot see them.
+    for path in sorted(glob.glob(os.path.join(glob.escape(modules), "i18n_*.py"))):
+        command += ["--hidden-import", os.path.splitext(os.path.basename(path))[0]]
+    icon = os.path.join(folder, "assets", "icon.ico")
+    if os.path.isfile(icon):
+        command += ["--icon", icon]
     if source.lower().endswith(".pyw") or any(hint in code for hint in GUI_HINTS):
         command.append("--noconsole")
     if "customtkinter" in code:
         command += ["--collect-all", "customtkinter"]
-    builder = os.path.join(folder, "build_exe.py")
+    builder = os.path.join(modules, "build_exe.py")
     if os.path.isfile(builder):  # the Stream Deck needs this script next to it
         command += ["--add-data", builder + os.pathsep + "."]
     return command + [source]

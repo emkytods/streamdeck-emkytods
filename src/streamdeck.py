@@ -124,7 +124,6 @@ from app_layout import (
     grid_button_size,
     grid_cell,
     editor_preview_size,
-    main_window_fit,
     next_zoom_step,
     normalized_ui_zoom,
     sidebar_width,
@@ -161,6 +160,7 @@ from config import (
     duplicate_profile,
     ensure_profiles,
     load_config,
+    prepare_data_folder,
     profile_is_dirty,
     save_active_profile,
     SIDEBAR_DEFAULT_WIDTH,
@@ -282,6 +282,9 @@ DETECTION_ACTIONS = {
 }
 
 
+from system_actions import get_monitor_rectangles
+
+
 class StreamDeckApp(ctk.CTk):
 
     def __init__(self):
@@ -294,6 +297,7 @@ class StreamDeckApp(ctk.CTk):
         ctk.set_appearance_mode("dark")
         ctk.set_default_color_theme("blue")
 
+        prepare_data_folder()
         self.config_data = ensure_profiles(load_config())
         ctk.set_appearance_mode(normalize_theme(self.config_data.get("theme", "dark")))
         self.background = BackgroundManager(self)
@@ -352,7 +356,8 @@ class StreamDeckApp(ctk.CTk):
         self._last_grid_size = None
 
         self.build_interface()
-        self._fit_to_screen()
+        self._restore_screen()
+        small_screen.follow(self)
         if self.config_data.get("fullscreen"):
             self.attributes("-fullscreen", True)
         self.after(50, self.update_compact)
@@ -655,26 +660,27 @@ class StreamDeckApp(ctk.CTk):
     def _wants_compact(self):
         mode = self.config_data.get("compact_mode", "auto")
         scaling = self._ui_scaling()
+        area = small_screen.work_area(self)
         return wants_compact(
             mode,
             self.winfo_width(),
             self.winfo_height(),
-            self.winfo_screenwidth(),
-            self.winfo_screenheight(),
+            area[2] - area[0],
+            area[3] - area[1],
             scaling,
             COMPACT_WIDTH,
             COMPACT_HEIGHT,
         )
 
-    def _fit_to_screen(self):
-        """A window larger than the screen (7") is brought back inside it."""
-        scaling = self._ui_scaling()
-        screen_w, screen_h = self.winfo_screenwidth() / scaling, self.winfo_screenheight() / scaling
-        geometry, minimum = main_window_fit(screen_w, screen_h)
-        if geometry is not None:
-            self.geometry(geometry)
-        if minimum is not None:
-            self.minsize(*minimum)
+    def _restore_screen(self):
+        """Reopens on the screen used last time (if it is still plugged in)."""
+        try:
+            x, y = self.config_data["window_position"]
+            if any(l <= x < r and top <= y < b for l, top, r, b in get_monitor_rectangles()):
+                self.geometry(f"+{int(x)}+{int(y)}")
+                self.update_idletasks()
+        except (KeyError, TypeError, ValueError, OSError, AttributeError):
+            pass
 
     def update_compact(self):
         """Enables / disables small screen mode according to the setting and the window size."""
@@ -1033,6 +1039,7 @@ class StreamDeckApp(ctk.CTk):
 
         self.button_widgets.clear()
         self.slot_widgets.clear()
+        self._volume_widgets = []  # knobs and sliders showing the system volume
         self.loaded_images.clear()
 
         rows = self.config_data.get("rows", DEFAULT_ROWS)
@@ -1263,6 +1270,7 @@ class StreamDeckApp(ctk.CTk):
         state = {"busy": False, "pending": None}
 
         def apply(value):
+            self._volume_set_at = time.monotonic()
             if state["busy"]:
                 state["pending"] = value
                 return
@@ -1309,6 +1317,8 @@ class StreamDeckApp(ctk.CTk):
             on_move=lambda event, phase, i=index: self.drag_phase(event, phase, i)
         )
         card.grid(row=row, column=col, padx=self.cell_gap, pady=self.cell_gap, sticky="nsew")
+        if mode == "volume":
+            self._volume_widgets.append(card)
 
         def read_initial():  # actual position at display time
             try:
@@ -1364,6 +1374,8 @@ class StreamDeckApp(ctk.CTk):
         knob.bind("<Shift-B1-Motion>", self.update_drag)
         knob.bind("<Shift-ButtonRelease-1>", self.finish_drag)
         if mode == "volume":
+            self._volume_widgets.append(knob)
+
             def read_initial():
                 try:
                     from system_actions import get_system_volume_percent
@@ -2812,9 +2824,40 @@ class StreamDeckApp(ctk.CTk):
         self._live_texts = {}
         self.after(1000, self._live_tick)
 
+    def _sync_volume(self):
+        """Follows a volume changed elsewhere (keyboard, Windows mixer, another program)."""
+        widgets = [w for w in getattr(self, "_volume_widgets", []) if w.winfo_exists()]
+        if (not widgets or getattr(self, "_volume_reading", False)
+                or time.monotonic() - getattr(self, "_volume_set_at", 0) < 1.5
+                or small_screen.mouse_is_down()):
+            return
+        self._volume_reading = True
+
+        def show(level):
+            for widget in widgets:
+                if not widget.winfo_exists():
+                    continue
+                slider = getattr(widget, "slider", None)
+                shown = slider.get() if slider else widget.value
+                if shown is None or round(shown) != level:
+                    widget.set_value(level)
+
+        def read():
+            try:
+                from system_actions import get_system_volume_percent
+                level = get_system_volume_percent()
+                self.after(0, lambda: show(level))
+            except Exception:
+                pass
+            finally:
+                self._volume_reading = False
+
+        threading.Thread(target=read, daemon=True).start()
+
     def _live_tick(self):
-        """Updates every second the text of buttons that contain a dynamic token."""
+        """Updates every second the volume levels and the buttons with a dynamic token."""
         try:
+            self._sync_volume()
             buttons = self.current_buttons()
             seen = set()
             for index, widget in list(self.button_widgets.items()):
@@ -3395,6 +3438,7 @@ class StreamDeckApp(ctk.CTk):
                 menu.add_separator()
                 menu.add_command(label=action, command=lambda: self.delete_button(index))
 
+        small_screen.take_focus(self)  # otherwise the menu would not close by clicking elsewhere
         menu.tk_popup(event.x_root, event.y_root)
 
     # --------------------------------------------------------
@@ -4420,6 +4464,8 @@ class StreamDeckApp(ctk.CTk):
             global_keyboard.unhook_all()
         except Exception:
             pass
+        area = small_screen.work_area(self)
+        self.config_data["window_position"] = [area[0] + 40, area[1] + 40]
         save_active_profile(self.config_data)
         save_config(self.config_data)
         self.destroy()

@@ -18,9 +18,14 @@ Thumbs.db
 /TODO
 *.exe
 /exe/
+/publier.bat
+/NOTES.md
 
-# Configuration personnelle de l'application
 /streamdeck_config*.json
 /actions_perso.json
 /profil_test_actions.json
 /traductions_manquantes.txt
+
+/data/
+/*.zip
+*.lnk

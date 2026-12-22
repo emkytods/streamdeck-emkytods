@@ -10,12 +10,24 @@ from folders import walk
 APP_NAME = "StreamDeck Emkytods"
 APP_VERSION = "0.18.0"
 APP_CREATOR = "Emkytods"
-CONFIG_FILE = os.path.join(
-    # As an .exe, __file__ points to a temporary folder: stay next to the exe.
-    os.path.dirname(os.path.abspath(
-        sys.executable if getattr(sys, "frozen", False) else __file__)),
-    "streamdeck_config.json"
-)
+# Project folder: the one of the exe, or the parent of src/.
+# (As an .exe, __file__ points to a temporary folder: stay next to the exe.)
+BASE_DIR = (os.path.dirname(os.path.abspath(sys.executable)) if getattr(sys, "frozen", False)
+            else os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Everything personal is written here (ignored by git).
+DATA_DIR = os.path.join(BASE_DIR, "data")
+CONFIG_FILE = os.path.join(DATA_DIR, "streamdeck_config.json")
+_PERSONAL = ("streamdeck_config.json", "streamdeck_config.json.bak", "actions_perso.json",
+             "icones", "images_detection")
+
+
+def prepare_data_folder(base=BASE_DIR, data=DATA_DIR):
+    """Creates data/ and moves there what older versions wrote next to the program."""
+    os.makedirs(data, exist_ok=True)
+    for name in _PERSONAL:
+        old, new = os.path.join(base, name), os.path.join(data, name)
+        if os.path.exists(old) and not os.path.exists(new):
+            os.replace(old, new)
 
 DEFAULT_ROWS = 3
 DEFAULT_COLUMNS = 5

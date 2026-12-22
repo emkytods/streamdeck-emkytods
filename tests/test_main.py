@@ -11,7 +11,7 @@ class MainEntryPointTests(unittest.TestCase):
         imports = [node for node in tree.body if isinstance(node, (ast.Import, ast.ImportFrom))]
         functions = [node for node in tree.body if isinstance(node, ast.FunctionDef)]
 
-        self.assertEqual(len(imports), 1)
+        self.assertEqual(len(imports), 2)
         self.assertEqual([function.name for function in functions], ["main"])
         self.assertIn("app = StreamDeckApp()", source)
         self.assertIn("app.mainloop()", source)

@@ -4,6 +4,7 @@ import time
 import json
 import os
 import tkinter as tk
+import small_screen
 from tkinter import filedialog, messagebox, simpledialog
 
 import customtkinter as ctk
@@ -569,6 +570,15 @@ def open_settings(app):
         language_row, values=list(language_names.values()), variable=language_var, width=140
     ).pack(side="left", padx=(10, 0))
 
+    no_focus_var = tk.BooleanVar(value=app.config_data.get("no_focus", True))
+    ctk.CTkSwitch(
+        body,
+        text="Ne pas prendre le focus (jeux en plein écran)",
+        variable=no_focus_var,
+        onvalue=True,
+        offvalue=False
+    ).pack(anchor="w", padx=20, pady=4)
+
     triggers_enabled_var = tk.BooleanVar(
         value=initial_settings["triggers_enabled"]
     )
@@ -670,6 +680,8 @@ def open_settings(app):
         chosen_language = option_code(language_names, language_var.get(), "fr")
         language_changed = chosen_language != app.config_data.get("language", "fr")
         app.config_data["language"] = chosen_language
+        app.config_data["no_focus"] = bool(no_focus_var.get())
+        small_screen.apply_focus_setting(app)
 
         app.commit()
         app.unregister_all_hotkeys()

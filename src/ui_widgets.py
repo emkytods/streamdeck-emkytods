@@ -11,6 +11,7 @@
 import os
 import time
 import tkinter as tk
+import small_screen
 from tkinter import filedialog, messagebox
 
 import customtkinter as ctk
@@ -464,9 +465,11 @@ def record_actions(window, layout, callback, on_done=None):
     # placement AFTER all widgets: the ignored area then covers the whole banner
     badge.update_idletasks()
     width, height = badge.winfo_reqwidth(), badge.winfo_reqheight()
-    left = max(0, root.winfo_screenwidth() // 2 - width // 2)
-    badge.geometry(f"+{left}+20")
-    recorder.ignore_rect = (left - 4, 16, left + width + 4, 24 + height)
+    area = small_screen.work_area(root)
+    left = max(area[0], (area[0] + area[2] - width) // 2)
+    top = area[1] + 20
+    badge.geometry(f"+{left}+{top}")
+    recorder.ignore_rect = (left - 4, top - 4, left + width + 4, top + height + 4)
 
 
 def identify_screens(window, duration_ms=2500):
@@ -501,7 +504,8 @@ def capture_cursor_after(window, seconds, callback):
         padx=22, pady=12
     )
     label.pack()
-    badge.geometry(f"+{max(0, root.winfo_screenwidth() // 2 - 220)}+30")
+    area = small_screen.work_area(root)
+    badge.geometry(f"+{(area[0] + area[2]) // 2 - 220}+{area[1] + 30}")
 
     def tick(remaining):
         if remaining <= 0:
@@ -636,7 +640,8 @@ def open_action_picker(parent, current_type, on_select):
         state["fitted"] = True
         surface.update_idletasks()
         needed = state.get("content_h", 520) + top.winfo_reqheight() + info.winfo_reqheight() + 120
-        limit = window.winfo_screenheight() - 90
+        area = small_screen.work_area(window)
+        limit = area[3] - area[1] - 90
         window.geometry(f"{window.winfo_width()}x{max(360, min(needed, limit))}")
 
     def layout(force=False):
